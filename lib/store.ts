@@ -42,6 +42,9 @@ export type Customer = {
   /** Selbst registriert, wartet auf Freigabe im Admin */
   pending?: boolean;
   createdAt?: string;
+  /** Odoo-Kontakt (res.partner) */
+  odooPartnerId?: number | null;
+  odooHash?: string | null;
 };
 const CUST = path.join(DATA, 'kunden.json');
 
@@ -116,7 +119,17 @@ export type Inquiry = {
   team?: string | null;
   /** Versand: Paketdienst, Sendungsnummer, Zeitpunkte */
   shipment?: { carrier: string; tracking: string; shippedAt: string; deliveredAt?: string | null; labelId?: string | null; lastCheck?: string | null; status?: string | null } | null;
+  /** Verknüpfung mit Odoo (Auftrag, Rechnungen) – siehe lib/odoo-sync.ts */
+  odoo?: {
+    partnerId?: number | null; orderId?: number | null; orderName?: string | null;
+    /** sale.order.state: draft | sent | sale | done | cancel */
+    state?: string | null; delivery?: string | null; invoiceStatus?: string | null;
+    invoices?: OdooInvoice[];
+    hash?: string | null; payloadHash?: string | null; syncedAt?: string | null; pulledAt?: string | null; error?: string | null;
+  } | null;
 };
+/** Rechnung/Gutschrift aus Odoo (account.move) */
+export type OdooInvoice = { id: number; name: string; state: string; type: string; payment: string; total: number; residual: number; date: string | null; due: string | null; /** Kundenportal-Link (PDF) */ url: string | null };
 
 export function listInquiries(): Inquiry[] {
   if (!fs.existsSync(INQ)) return [];
@@ -130,7 +143,11 @@ export function getInquiry(no: string): Inquiry | null {
   const i = readJSON<Inquiry | null>(path.join(INQ, `${no}.json`), null);
   return i ? { ...i, status: i.status ?? 'neu' } : null;
 }
-export function saveInquiry(i: Inquiry) { writeJSON(path.join(INQ, `${i.no}.json`), i); }
+export function saveInquiry(i: Inquiry, opts: { fromOdoo?: boolean } = {}) {
+  writeJSON(path.join(INQ, `${i.no}.json`), i);
+  // Odoo: Änderung im Hintergrund übertragen (blockiert die Anfrage nicht)
+  if (!opts.fromOdoo && process.env.ODOO_URL) import('./odoo-sync').then((m) => m.schedulePush(i.no)).catch(() => {});
+}
 export function inquiryByToken(token: string) {
   if (!/^[a-f0-9]{32,}$/.test(token)) return null;
   return listInquiries().find((i) => i.token === token) ?? null;
@@ -203,10 +220,14 @@ export const saveContactPerson = (c: ContactPerson | null) => writeJSON(CONTACT,
 
 /* ---------- Zugangsanfragen (von der Startseite) ---------- */
 export type AccessRequest = { id: string; date: string; name: string; company: string; email: string; phone: string; type: string; message: string; done?: boolean;
-  /** Preisanfrage ohne Zugang */ kind?: 'zugang' | 'preis'; category?: string; qty?: string; deco?: string; sample?: boolean; logoId?: string; logoName?: string };
+  /** Preisanfrage ohne Zugang */ kind?: 'zugang' | 'preis'; category?: string; qty?: string; deco?: string; sample?: boolean; logoId?: string; logoName?: string;
+  /** Odoo CRM */ odooLeadId?: number | null; odooTries?: number };
 const AREQ = path.join(DATA, 'zugangsanfragen.json');
 export const listAccessRequests = () => readJSON<AccessRequest[]>(AREQ, []);
-export const saveAccessRequests = (r: AccessRequest[]) => writeJSON(AREQ, r.slice(-1000));
+export function saveAccessRequests(r: AccessRequest[], opts: { fromOdoo?: boolean } = {}) {
+  writeJSON(AREQ, r.slice(-1000));
+  if (!opts.fromOdoo && process.env.ODOO_URL) import('./odoo-sync').then((m) => m.scheduleLeads()).catch(() => {});
+}
 
 /* ---------- Newsletter (Double-Opt-in) + Willkommensrabatt ---------- */
 export type Subscriber = {
