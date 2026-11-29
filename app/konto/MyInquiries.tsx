@@ -8,7 +8,7 @@ import type { PublicProduct } from '@/lib/types';
 import type { Deco } from '@/lib/deco';
 
 type L = { id?: string; name: string; color: string; size: string; qty: number; deco: Deco | null };
-type Row = { no: string; date: string; status: string; statusLabel: string; pieces: number; total: number; offer: { gross: number; url: string } | null; url: string | null; lines: L[] };
+type Row = { no: string; date: string; status: string; statusLabel: string; pieces: number; total: number; offer: { gross: number; url: string } | null; url: string | null; lines: L[]; invoices?: { name: string; kind: string; total: number; paid: boolean; due: string | null; url: string | null }[] };
 
 export default function MyInquiries() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -56,6 +56,7 @@ export default function MyInquiries() {
                 <span className={`st st-${r.status}`}>{r.statusLabel}</span>
               </div>
               <div className="my-lines">{r.lines.slice(0, 6).map((l, k) => <span key={k}>{l.qty}× {l.name}{l.color && ` · ${l.color}`}{l.size && ` · ${l.size}`}{l.deco && ' ✦'}</span>)}{r.lines.length > 6 && <span>… und {r.lines.length - 6} weitere</span>}</div>
+              {(r.invoices ?? []).length > 0 && <div className="my-inv">{r.invoices!.map((v) => <span key={v.name}>{v.kind} <b>{v.name}</b> · {eur(v.total)} · <span className={v.paid ? 'ok' : ''}>{v.paid ? '✓ bezahlt' : v.due ? `fällig ${new Date(v.due).toLocaleDateString('de-DE')}` : 'offen'}</span>{v.url && <> · <a className="alink" href={v.url} target="_blank" rel="noreferrer">PDF / online bezahlen</a></>}</span>)}</div>}
               <div className="my-actions">
                 {r.offer ? <a className="btn" href={r.offer.url} style={{ display: 'inline-grid', placeItems: 'center' }}>Angebot ansehen · {eur(r.offer.gross)}</a>
                   : r.url ? <a className="btn alt" href={r.url} style={{ display: 'inline-grid', placeItems: 'center' }}>Status ansehen</a> : <span className="muted" style={{ fontSize: 14 }}>Ihr Angebot ist in Arbeit.</span>}

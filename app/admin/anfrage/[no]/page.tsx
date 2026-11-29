@@ -9,6 +9,8 @@ import CreateInvoice from './CreateInvoice';
 import ShippingBox from './ShippingBox';
 import MarginBox from './MarginBox';
 import QuickOffer from './QuickOffer';
+import OdooPanel from './OdooPanel';
+import { odooEnabled } from '@/lib/odoo';
 import { dhlLabelEnabled, trackingUrl } from '@/lib/shipping';
 import { inquiryMargin } from '@/lib/margin';
 import { INV_STATUS, invoiceTotals, kindShort, listInvoices } from '@/lib/invoice';
@@ -115,6 +117,8 @@ export default async function InquiryPage(props: { params: Promise<{ no: string 
       {i.offer && <MarginBox m={inquiryMargin(i)} />}
       {(() => {
         const invs = listInvoices().filter((x) => x.inquiryNo === i.no);
+        // Odoo führt die Rechnungen: Auftrag + Rechnungen dort; ältere Shop-Rechnungen bleiben sichtbar
+        if (odooEnabled()) return <><h2>Odoo &amp; Rechnung</h2><OdooPanel i={i} />{invs.length > 0 && <div className="box" style={{ marginTop: 10 }}><strong>Ältere Shop-Rechnungen</strong>{invs.map((x) => <p key={x.id} style={{ margin: '6px 0 0' }}><Link className="alink" href={`/admin/rechnungen/${x.id}`}><b>{x.no ?? 'Entwurf'}</b></Link> · {eur(invoiceTotals(x).gross)} · {INV_STATUS[x.status]}</p>)}</div>}</>;
         if (!i.offer && !invs.length) return null;
         return <><h2>Rechnung</h2><div className="box">
           {invs.map((x) => <p key={x.id} style={{ margin: '0 0 8px' }}><Link className="alink" href={`/admin/rechnungen/${x.id}`}><b>{x.no ?? 'Entwurf'}</b></Link>{x.kind === 'rechnung' && !x.prepaid?.length ? '' : ` (${kindShort(x)})`} · {eur(invoiceTotals(x).gross)} · <span className={`st st-${x.status === 'bezahlt' ? 'angenommen' : x.status === 'offen' ? 'angebot' : x.status === 'storniert' ? 'abgelehnt' : 'neu'}`}>{INV_STATUS[x.status]}</span></p>)}

@@ -54,6 +54,9 @@ ssh root@217.154.80.227 "cd /opt/euro-trade-shop && bash deploy.sh"
 
 **Logs:** `docker compose logs -f shop` · **Sync manuell:** `docker compose exec shop node scripts/sync-lshop.mjs` (läuft zusätzlich jede Nacht 03:00)
 
+## Odoo 19
+Kunden, Aufträge, Rechnungen (Odoo führend) und CRM-Leads mit Odoo abgleichen: siehe [docs/odoo.md](docs/odoo.md).
+
 ## Vor dem Livegang
 - Datenschutz in `app/datenschutz` eintragen (Impressum ist fertig)
 - SMTP-Zugang in `.env` (sonst nur Speicherung in `data/anfragen/`)

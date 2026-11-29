@@ -15,6 +15,8 @@ export async function POST(req: Request) {
     pieces: i.lines.reduce((s, l) => s + l.qty, 0), total: i.total,
     offer: i.offer?.sentAt && i.token ? { gross: offerTotals(i.offer).gross, url: `/angebot/${i.token}` } : null,
     url: i.token ? `/angebot/${i.token}` : null,
+    // Rechnungen aus Odoo (nur gebuchte) mit Kundenportal-Link
+    invoices: (i.odoo?.invoices ?? []).filter((v) => v.state === 'posted').map((v) => ({ name: v.name, kind: v.type === 'out_refund' ? 'Gutschrift' : 'Rechnung', total: v.total, paid: ['paid', 'in_payment', 'reversed'].includes(v.payment), due: v.due, url: v.url })),
     lines: i.lines.map((l) => ({ id: l.id, name: l.name, color: l.color, size: l.size, qty: l.qty, deco: l.deco ?? null, sample: l.sample })),
   }));
   return NextResponse.json(list, { headers: { 'Cache-Control': 'private, no-store' } });
