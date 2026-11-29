@@ -19,16 +19,21 @@ export function odooConfig(): OdooConfig | null {
   const url = (process.env.ODOO_URL ?? '').trim().replace(/\/+$/, '');
   const key = (process.env.ODOO_API_KEY ?? '').trim();
   if (!url || !key) return null;
-  let db = (process.env.ODOO_DB ?? '').trim();
-  // Odoo Online: Datenbankname = Subdomain (firma.odoo.com → firma)
-  if (!db) { const m = /^https?:\/\/([^./]+)\.odoo\.com$/i.exec(url); if (m) db = m[1]; }
+  // Odoo.sh: Datenbankname steht im Odoo.sh-Dashboard (z. B. firma-main-1234567); leer = Server wählt die Datenbank über die Domain
+  const db = (process.env.ODOO_DB ?? '').trim();
   const api = (process.env.ODOO_API ?? 'json2').trim().toLowerCase() === 'jsonrpc' ? 'jsonrpc' : 'json2';
   return { url, db, key, user: (process.env.ODOO_USER ?? '').trim(), api };
 }
 export const odooEnabled = () => odooConfig() !== null && (process.env.ODOO_SYNC ?? 'on').toLowerCase() !== 'off';
 
+/** Geheimnisse (API-Schlüssel) aus Texten entfernen, bevor sie angezeigt oder protokolliert werden */
+export function redact(text: string) {
+  let t = String(text ?? '');
+  for (const s of [process.env.ODOO_API_KEY, process.env.ODOO_WEBHOOK_KEY]) if (s && s.trim().length >= 6) t = t.split(s.trim()).join('••••••••');
+  return t.replace(/(bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, '$1••••••••').replace(/(key=)[A-Za-z0-9]{12,}/g, '$1••••••••');
+}
 export class OdooError extends Error {
-  constructor(message: string, public status = 0, public odooName = '') { super(message); }
+  constructor(message: string, public status = 0, public odooName = '') { super(redact(message)); }
 }
 
 type Kw = Record<string, unknown> & { ids?: number[]; context?: Record<string, unknown> };

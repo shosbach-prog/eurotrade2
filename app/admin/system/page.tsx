@@ -14,7 +14,7 @@ import { publicKeys } from '@/lib/api-keys';
 import OdooButton from '@/components/OdooButton';
 import { odooConfig, odooEnabled } from '@/lib/odoo';
 import { odooState } from '@/lib/odoo-sync';
-import { odooWebhookKey } from '@/lib/odoo-key';
+import OdooSecret from '@/components/OdooSecret';
 import { shopUrl } from '@/lib/mail';
 
 export const dynamic = 'force-dynamic';
@@ -52,7 +52,8 @@ export default function System() {
             return <>
               <dl className="sys-dl">
                 <dt>Server</dt><dd>{c.url}</dd>
-                <dt>Datenbank</dt><dd>{c.db || <span className="err">nicht gesetzt</span>}</dd>
+                <dt>Datenbank</dt><dd>{c.db || <span className="muted">automatisch (über Domain)</span>}</dd>
+                <dt>API-Schlüssel</dt><dd>•••••••• (gesetzt)</dd>
                 <dt>Schnittstelle</dt><dd>{c.api === 'json2' ? 'JSON-2-API (Odoo 19)' : 'JSON-RPC (Ausweichweg)'}{!odooEnabled() && <span className="err"> · pausiert (ODOO_SYNC=off)</span>}</dd>
                 <dt>Aufträge</dt><dd>{linked} verknüpft{errs ? <span className="err"> · {errs} mit Fehler</span> : ''}</dd>
                 <dt>Letzter Abgleich</dt><dd>{os.lastSync ? new Date(os.lastSync).toLocaleString('de-DE') : 'noch nie'}{os.lastResult ? ` · ${os.lastResult}` : ''}</dd>
@@ -60,7 +61,7 @@ export default function System() {
               <div className="deco-row"><OdooButton action="test" label="Verbindung testen" busyLabel="Teste …" className="btn sm" /><OdooButton action="sync" label="Jetzt abgleichen" busyLabel="Gleicht ab …" /></div>
               <details style={{ marginTop: 12 }}><summary><b>Echtzeit aus Odoo (Webhook)</b></summary>
                 <p style={{ fontSize: 14 }}>Damit Bestätigungen, Lieferungen, Rechnungen und Zahlungen sofort im Shop ankommen: In Odoo <i>Einstellungen → Technisch → Automatisierungsregeln</i> zwei Regeln anlegen – Modell <b>Verkaufsauftrag</b> und <b>Rechnung (account.move)</b>, Auslöser „Bei Speichern“, Aktion „Webhook-Benachrichtigung senden“, URL:</p>
-                <pre className="odoo-pre">{`${shopUrl()}/api/odoo/webhook?key=${odooWebhookKey()}`}</pre>
+                <OdooSecret masked={`${shopUrl()}/api/odoo/webhook?key=••••••••••••`} />
                 <p className="muted" style={{ fontSize: 13 }}>Ohne Webhook gleicht der tägliche Lauf alles ab, oder „Jetzt abgleichen“.</p>
               </details>
               {(os.log ?? []).length > 0 && <details style={{ marginTop: 8 }}><summary><b>Protokoll</b></summary><ul className="mail-log">{os.log.slice(0, 25).map((l, k) => <li key={k} className={l.error ? 'bad' : ''}><span>{new Date(l.date).toLocaleString('de-DE')}</span> {l.text}</li>)}</ul></details>}

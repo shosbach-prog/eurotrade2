@@ -59,6 +59,9 @@ export function mapItem(raw) {
     colorHex: get(raw, ['colorHex', 'hex', 'farbcode', 'color.hex']),
     colorImages: list(get(raw, ['colorImage', 'colorImages', 'variantImage', 'variantenbild', 'farbbild'])).map((i) => (typeof i === 'string' ? i.trim() : i?.url)).filter(Boolean),
     size: get(raw, ['size', 'groesse', 'größe', 'sizeName']),
+    // Lieferanten-Artikelnummer der Variante (Farbe + Größe) bzw. EAN – für den eindeutigen Abgleich mit Odoo
+    variant: get(raw, ['variantSku', 'variantNumber', 'variantId', 'variantennummer', 'variantenartikelnummer', 'artikelnummerVariante', 'itemNumber', 'itemNo', 'lieferantenartikelnummer', 'supplierSku']),
+    ean: get(raw, ['ean', 'gtin', 'ean13', 'barcode']),
     stock: num(get(raw, ['stock', 'bestand', 'lagerbestand', 'verfuegbar', 'availability', 'qty', 'menge'])),
     sizeChart: get(raw, ['sizeChart', 'groessentabelle', 'masstabelle']),
   };
@@ -75,7 +78,7 @@ export function toProducts(raws) {
   for (const raw of raws) {
     const m = mapItem(raw);
     if (!m.parent) continue;
-    const g = groups.get(m.parent) ?? { ...m, colorsMap: new Map(), sizesSet: new Set(), prices: [], tierMap: new Map(), imgs: new Set(), stockBy: {}, stockSum: 0 };
+    const g = groups.get(m.parent) ?? { ...m, colorsMap: new Map(), sizesSet: new Set(), prices: [], tierMap: new Map(), imgs: new Set(), stockBy: {}, stockSum: 0, skuBy: {}, eanBy: {} };
     if (m.name && !g.name) g.name = m.name;
     if (m.price != null) g.prices.push(m.price);
     for (const t of m.tiers) if (t.min > 1) g.tierMap.set(t.min, Math.min(g.tierMap.get(t.min) ?? Infinity, t.price));
@@ -87,6 +90,9 @@ export function toProducts(raws) {
     }
     if (m.size) g.sizesSet.add(String(m.size).trim());
     if (m.stock != null) { g.stockBy[`${m.color ?? ''}|${m.size ?? ''}`] = m.stock; g.stockSum += m.stock; }
+    const vk = `${m.color ?? ''}|${m.size ?? ''}`;
+    if (m.variant != null && String(m.variant).trim() && String(m.variant).trim() !== m.parent) g.skuBy[vk] = String(m.variant).trim();
+    if (m.ean != null && /^\d{8,14}$/.test(String(m.ean).trim())) g.eanBy[vk] = String(m.ean).trim();
     if (m.sizeChart) g.sizeChart = m.sizeChart;
     groups.set(m.parent, g);
   }
@@ -104,6 +110,7 @@ export function toProducts(raws) {
       ...(g.sizeChart ? { sizeChart: g.sizeChart } : {}),
       colors, sizes: [...g.sizesSet].sort((a, b) => sizeRank(a) - sizeRank(b)),
       stock: g.stockSum || undefined, stockBy: Object.keys(g.stockBy).length ? g.stockBy : undefined,
+      skuBy: Object.keys(g.skuBy).length ? g.skuBy : undefined, eanBy: Object.keys(g.eanBy).length ? g.eanBy : undefined,
       tags: [category],
     };
   });

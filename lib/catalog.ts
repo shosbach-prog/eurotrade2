@@ -102,7 +102,7 @@ function hasWebp(p: Product) {
 }
 /** Schlanke Fassung für Produktlisten (ohne lange Texte) – spart Datenmenge im Browser */
 export function slimCard(p: PublicProduct): PublicProduct {
-  const { description: _d, features, specs, composition: _c, stockBy: _s, sizeChart: _sc, tags: _t, sizeUp: _u, ...r } = p;
+  const { description: _d, features, specs, composition: _c, stockBy: _s, skuBy: _k, eanBy: _e, sizeChart: _sc, tags: _t, sizeUp: _u, ...r } = p;
   const cert = specs?.['Zertifizierung'];
   const pend = (features ?? []).filter((x) => /in arbeit/i.test(x));
   return { ...r, eol: p.eol?.all ? { all: true, date: p.eol.date, colors: {} } : undefined, description: '', images: p.images.slice(0, 2), colors: p.colors.map((c) => ({ name: c.name, hex: c.hex, swatch: c.swatch, ...((c.images?.[0] ?? c.image) ? { image: c.images?.[0] ?? c.image } : {}) })), ...(cert ? { specs: { Zertifizierung: cert } } : {}), ...(pend.length ? { features: pend } : {}) };

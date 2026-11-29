@@ -125,7 +125,12 @@ export type Inquiry = {
     /** sale.order.state: draft | sent | sale | done | cancel */
     state?: string | null; delivery?: string | null; invoiceStatus?: string | null;
     invoices?: OdooInvoice[];
-    hash?: string | null; payloadHash?: string | null; syncedAt?: string | null; pulledAt?: string | null; error?: string | null;
+    hash?: string | null; syncedAt?: string | null; pulledAt?: string | null; error?: string | null;
+    /** write_date des Auftrags nach unserer letzten Änderung – weicht er ab, wurde in Odoo bearbeitet */
+    writeDate?: string | null;
+    /** übertragene Dateien: Schlüssel → ir.attachment-ID */
+    files?: Record<string, number>;
+    warnHash?: string | null;
   } | null;
 };
 /** Rechnung/Gutschrift aus Odoo (account.move) */

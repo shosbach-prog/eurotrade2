@@ -1,6 +1,6 @@
 import OdooButton from '@/components/OdooButton';
 import { eur } from '@/lib/format';
-import { odooMoveUrl, odooOrderUrl, odooStateLabel } from '@/lib/odoo-sync';
+import { odooMoveUrl, odooOrderUrl, odooStateLabel, pushesFrom } from '@/lib/odoo-sync';
 import type { Inquiry } from '@/lib/store';
 
 const PAY: Record<string, string> = { not_paid: 'offen', partial: 'teilweise bezahlt', in_payment: 'in Zahlung', paid: 'bezahlt', reversed: 'storniert', invoicing_legacy: 'Altbestand', blocked: 'gesperrt' };
@@ -17,8 +17,9 @@ export default function OdooPanel({ i }: { i: Inquiry }) {
       <p style={{ margin: 0 }}>
         {o?.orderId
           ? <>Auftrag <a className="alink" href={odooOrderUrl(o.orderId)} target="_blank" rel="noreferrer"><b>{o.orderName}</b></a> · <span className={`st ${confirmed ? 'st-angenommen' : o.state === 'cancel' ? 'st-abgelehnt' : 'st-angebot'}`}>{odooStateLabel(o.state)}</span>{o.delivery && <span className="muted"> · Lieferung: {o.delivery === 'full' ? 'vollständig' : o.delivery === 'partial' ? 'teilweise' : o.delivery === 'started' ? 'begonnen' : 'offen'}</span>}</>
-          : <span className="muted">Noch nicht in Odoo.</span>}
+          : <span className="muted">Noch nicht in Odoo – wird als Entwurf übertragen, sobald bestellt ist ({pushesFrom().join(', ')}).</span>}
       </p>
+      {o?.files && Object.keys(o.files).length > 0 && <p className="muted" style={{ margin: '6px 0 0', fontSize: 13 }}>📎 {Object.keys(o.files).length} Datei(en) am Odoo-Auftrag (Logos, Vorschauen, Druckdateien)</p>}
       {o?.error && <p className="err" style={{ margin: '8px 0 0', fontSize: 14 }}>⚠ {o.error}</p>}
       {invs.length > 0 && <ul className="odoo-inv">{invs.map((v) => (
         <li key={v.id}>
@@ -29,14 +30,15 @@ export default function OdooPanel({ i }: { i: Inquiry }) {
           {v.url && <> · <a className="alink" href={v.url} target="_blank" rel="noreferrer">Kundenlink/PDF</a></>}
         </li>))}</ul>}
       <div className="deco-row" style={{ marginTop: 10 }}>
-        <OdooButton action="push" no={i.no} label={o?.orderId ? 'An Odoo senden' : 'In Odoo anlegen'} busyLabel="Überträgt …" />
+        <OdooButton action="push" no={i.no} label={o?.orderId ? 'Erneut abgleichen' : 'In Odoo anlegen'} busyLabel="Überträgt …" />
         {o?.orderId && <OdooButton action="pull" no={i.no} label="Aus Odoo abrufen" busyLabel="Ruft ab …" />}
-        {(i.offer || o?.orderId) && i.status !== 'abgelehnt' && o?.invoiceStatus !== 'invoiced' && <>
+        {o?.orderId && (o.state === 'draft' || o.state === 'sent') && <span className="muted" style={{ fontSize: 13 }}>Entwurf – in Odoo prüfen und bestätigen, danach Rechnung</span>}
+        {o?.state === 'sale' && o.invoiceStatus !== 'invoiced' && <>
           <OdooButton action="invoice" no={i.no} className="btn sm" label="Rechnung in Odoo erstellen" busyLabel="Erstellt …" />
           <OdooButton action="invoice" no={i.no} pct={50} label="Abschlag 50 %" busyLabel="Erstellt …" />
         </>}
       </div>
-      <p className="muted" style={{ fontSize: 12.5, margin: '8px 0 0' }}>Änderungen am Angebot und Status gehen automatisch an Odoo, solange der Auftrag dort noch nicht bestätigt ist. Rechnungen und Zahlungen führt Odoo. Zuletzt übertragen: {fmt(o?.syncedAt)} · abgerufen: {fmt(o?.pulledAt)}</p>
+      <p className="muted" style={{ fontSize: 12.5, margin: '8px 0 0' }}>Bestellungen gehen automatisch als Entwurf an Odoo, inkl. Lieferadresse, Veredelung und Dateien. Änderungen im Shop werden übernommen, solange der Entwurf in Odoo nicht bearbeitet oder bestätigt wurde. Rechnungen und Zahlungen führt Odoo. Zuletzt übertragen: {fmt(o?.syncedAt)} · abgerufen: {fmt(o?.pulledAt)}</p>
     </div>
   );
 }
