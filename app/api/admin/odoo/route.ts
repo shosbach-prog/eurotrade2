@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/customer';
-import { odooPing, odooEnabled } from '@/lib/odoo';
-import { createOdooInvoice, odooLog, pullInquiry, pushInquiry, syncAll } from '@/lib/odoo-sync';
-import { getInquiry } from '@/lib/store';
+import { odooPing, odooEnabled, redact } from '@/lib/odoo';
+import { createOdooInvoice, odooLog, pullInquiry, pushInquiry, pushesFrom, syncAll } from '@/lib/odoo-sync';
+import { STATUS, getInquiry } from '@/lib/store';
+import { odooWebhookKey } from '@/lib/odoo-key';
+import { shopUrl } from '@/lib/mail';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +20,8 @@ export async function POST(req: Request) {
       odooLog(`Verbindungstest ok (Odoo ${r.version || '?'}, ${r.api})`);
       return NextResponse.json({ ok: true, message: `Verbunden mit Odoo ${r.version || ''} (${r.api === 'json2' ? 'JSON-2-API' : 'JSON-RPC'}${r.db ? `, Datenbank ${r.db}` : ''}, Benutzer-ID ${r.uid})${missing.length ? ` · Fehlende Apps: ${missing.join(', ')}` : ''}`, info: r });
     }
+    // Webhook-URL nur auf Anforderung (zum Kopieren), nie im Seitenquelltext
+    if (b.action === 'webhook-url') return NextResponse.json({ ok: true, url: `${shopUrl()}/api/odoo/webhook?key=${odooWebhookKey()}` }, { headers: { 'Cache-Control': 'no-store' } });
     if (b.action === 'sync') return NextResponse.json({ ok: true, message: await syncAll() });
     const no = String(b.no ?? '');
     if (!getInquiry(no)) return NextResponse.json({ error: 'Anfrage nicht gefunden.' }, { status: 404 });
@@ -25,7 +29,7 @@ export async function POST(req: Request) {
       const l = await pushInquiry(no, { force: true });
       if (l?.error) return NextResponse.json({ error: l.error }, { status: 502 });
       if (l?.orderId) await pullInquiry(no);
-      return NextResponse.json({ ok: true, message: l?.orderName ? `Odoo-Auftrag ${l.orderName} ist aktuell.` : 'Nichts zu übertragen.' });
+      return NextResponse.json({ ok: true, message: l?.orderName ? `Odoo-Auftrag ${l.orderName} ist aktuell.` : `Wird erst übertragen, wenn bestellt ist (Status ${pushesFrom().map((s) => STATUS[s]).join(' / ')}).` });
     }
     if (b.action === 'pull') {
       const l = await pullInquiry(no);
@@ -40,6 +44,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unbekannte Aktion.' }, { status: 400 });
   } catch (e: any) {
     odooLog(`${b.action}${b.no ? ` ${b.no}` : ''}: ${e?.message ?? e}`, true);
-    return NextResponse.json({ error: e?.message ?? 'Odoo-Fehler' }, { status: 502 });
+    return NextResponse.json({ error: redact(e?.message ?? 'Odoo-Fehler') }, { status: 502 });
   }
 }

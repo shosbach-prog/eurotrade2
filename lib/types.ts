@@ -26,6 +26,10 @@ export type Product = {
   stock?: number;
   /** Bestand je Variante: "Farbe|Größe" -> Stück (aus Feed/API) */
   stockBy?: Record<string, number>;
+  /** Lieferanten-Artikelnummer je Variante "Farbe|Größe" (aus Feed/API) – Abgleich mit Odoo */
+  skuBy?: Record<string, string>;
+  /** EAN/GTIN je Variante "Farbe|Größe" */
+  eanBy?: Record<string, string>;
   /** Staffel-Einkaufspreise von L-Shop: ab Menge -> EK netto */
   baseTiers?: { min: number; price: number }[];
   /** EK-Aufpreis je Größe gegenüber basePrice (L-Shop-Preisliste, z. B. 3XL +1,35) */
