@@ -3,6 +3,7 @@ import { getText } from '@/lib/content';
 import { productPath } from '@/lib/format';
 import { previewMode } from '@/lib/access';
 import { ownImage } from '@/lib/img';
+import { holdGuard } from '@/lib/hold';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,7 @@ const SHIPPING = Number(process.env.SHIPPING_GROSS ?? 4.9);
 
 /** Produkt-Feed für das Google Merchant Center (nur Artikel mit Preis, Preise inkl. MwSt.) */
 export async function GET() {
+  const held = await holdGuard(); if (held) return held;
   if (previewMode()) return new Response('Feed erst nach Freischaltung des Shops verfügbar.', { status: 404 });
   const base = (process.env.SHOP_URL ?? 'https://euro-trade.com').replace(/\/$/, '');
   const abs = (u: string) => (u.startsWith('http') ? u : `${base}${u}`);

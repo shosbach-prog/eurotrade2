@@ -2,10 +2,12 @@ import { NextResponse } from 'next/server';
 import { esc, sendMail, shopUrl } from '@/lib/mail';
 import { button, contactBlock, h1, infoBox, layout, p, quote, signature } from '@/lib/mail-templates';
 import { listAccessRequests, randomId, saveAccessRequests } from '@/lib/store';
+import { holdGuard } from '@/lib/hold';
 
 const hits = new Map<string, number[]>();
 
 export async function POST(req: Request) {
+  const held = await holdGuard(); if (held) return held;
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local';
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);

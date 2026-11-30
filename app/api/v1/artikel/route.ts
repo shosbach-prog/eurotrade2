@@ -9,6 +9,7 @@ import { productPath } from '@/lib/format';
 import { KOLLEKTIONEN } from '@/lib/kollektionen';
 import { DATA, UPLOADS, randomId, readJSON, writeJSON } from '@/lib/store';
 import type { Product } from '@/lib/types';
+import { holdGuard } from '@/lib/hold';
 
 /**
  * Shop-API: eigene Artikel anlegen, ändern, abrufen, löschen.
@@ -79,6 +80,7 @@ async function upsert(input: Record<string, unknown>, opts: { mirror: boolean; d
 
 /** Artikel abrufen: ?sku=…  ·  ?q=…  ·  ?collection=…  ·  ?custom=1  ·  ?limit=100&offset=0 */
 export async function GET(req: Request) {
+  const held = await holdGuard(); if (held) return held;
   if (!checkApiKey(req)) return deny();
   const q = new URL(req.url).searchParams;
   if (q.get('sku')) { const p = bySku(q.get('sku')!); return p ? NextResponse.json({ item: out(p) }) : NextResponse.json({ error: 'Artikel nicht gefunden.' }, { status: 404 }); }
@@ -90,6 +92,7 @@ export async function GET(req: Request) {
 
 /** Anlegen oder ändern (Abgleich über sku). Body: ein Artikel, ein Array oder { items: [...] }.  ?dry_run=1 prüft nur.  ?mirror_images=0 übernimmt Bild-URLs ohne Kopie. */
 export async function POST(req: Request) {
+  const held = await holdGuard(); if (held) return held;
   if (!checkApiKey(req)) return deny();
   const q = new URL(req.url).searchParams;
   const body = await req.json().catch(() => null);

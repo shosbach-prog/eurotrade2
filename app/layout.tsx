@@ -23,6 +23,8 @@ import { VAT } from '@/lib/pricing';
 import AgentTools from '@/components/AgentTools';
 import Snow from '@/components/Snow';
 import { isXmas } from '@/lib/theme';
+import HoldPage from '@/components/HoldPage';
+import { holdActive, holdOpenPath, holdState } from '@/lib/hold';
 
 const SHOP = process.env.SHOP_NAME ?? 'Euro-Trade';
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: { card: 'summary_large_image', images: ['/og.png'] },
     // Geschlossener Shop: nur Landingpage und Info-Seite in Suchmaschinen
     // Geschlossener Shop: Landingpage, Infoseiten und Schaufenster (Kategorien/Artikel ohne Preise) indexierbar
-    robots: previewMode() || (shopClosed() && !(['/start', '/druck-stick', '/widerruf', '/garantie', '/impressum', '/ueber-uns'].includes((await headers()).get('x-path') ?? '') || (((await headers()).get('x-path') ?? '').startsWith('/fuer/') || ((await headers()).get('x-path') ?? '').startsWith('/aktion/')) || (await headers()).get('x-showcase') === '1')) ? { index: false, follow: false } : undefined,
+    robots: (holdActive() && !(await isAdmin())) || previewMode() || (shopClosed() && !(['/start', '/druck-stick', '/widerruf', '/garantie', '/impressum', '/ueber-uns'].includes((await headers()).get('x-path') ?? '') || (((await headers()).get('x-path') ?? '').startsWith('/fuer/') || ((await headers()).get('x-path') ?? '').startsWith('/aktion/')) || (await headers()).get('x-showcase') === '1')) ? { index: false, follow: false } : undefined,
   };
 }
 export const dynamic = 'force-dynamic';
@@ -55,6 +57,18 @@ function orgSchema() {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const gated = shopClosed();
   const path = (await headers()).get('x-path') ?? '/';
+  // Shop pausiert: Besucher sehen nur die Platzhalterseite – der Admin sieht alles (Hinweisleiste oben)
+  const hold = holdActive();
+  const holdAdmin = hold && (await isAdmin());
+  if (hold && !holdAdmin && !holdOpenPath(path)) {
+    return (
+      <html lang="de" className={isXmas() ? 'xmas' : undefined}>
+        <body>
+          <HoldPage domain={process.env.SHOP_DOMAIN ?? 'euro-trade.com'} phone={process.env.BERATUNG_TELEFON ?? '030 40719258'} email={process.env.CONTACT_EMAIL ?? 'info@euro-trade.com'} message={holdState().message} />
+        </body>
+      </html>
+    );
+  }
   const isPublic = ['/fuer', '/aktion', '/produktsicherheit', '/ueber-uns', '/garantie', '/bewerten', '/widerruf', '/newsletter', '/start', '/druck-stick', '/zugang', '/passwort', '/registrieren', '/kontakt', '/agb', '/ratgeber', '/impressum', '/datenschutz', '/angebot', '/admin', '/marken', '/team', '/rechnung'].some((p) => path === p || path.startsWith(p + '/')) || (await headers()).get('x-public') === '1';
   const { ok, customer } = await shopAccess();
   const admin = !customer && (await isAdmin());
@@ -69,6 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema()) }} />
         <a href="#inhalt" className="skip">Zum Inhalt springen</a>
         <PriceModeProvider initial={(await cookies()).get('et_price')?.value === 'netto' ? 'netto' : 'brutto'} vat={VAT}><AdminKondProvider admin={admin}><CartProvider><WishlistProvider>
+          {holdAdmin && !path.startsWith('/admin') && <div className="preview-bar hold-bar">⏸ Shop pausiert – Besucher sehen nur die Platzhalterseite. <Link href="/admin/system#pause">Wieder öffnen</Link></div>}
           {previewMode() && ok && !path.startsWith('/start') && <div className="preview-bar">Vorschau-Modus – nur für Sie sichtbar. Preise sind Platzhalter. Kunden-Codes sind gesperrt, bis Sie <code>SHOP_PREVIEW=false</code> setzen.</div>}
           <SiteHeader ok={ok} customerName={customer?.name ?? null} admin={admin} menu={menuData(ok ? customer : undefined)} shop={SHOP} domain={process.env.SHOP_DOMAIN ?? 'euro-trade.com'} />
           <main className="wrap" id="inhalt" tabIndex={-1}>{children}</main>

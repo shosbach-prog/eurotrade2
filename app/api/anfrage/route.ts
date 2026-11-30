@@ -12,6 +12,7 @@ import { discountFor, draftOffer, listSubscribers, offerTotals, randomId, saveIn
 import { shipNet } from '@/lib/order-total';
 import { invoiceSettings } from '@/lib/invoice';
 import { cartDone } from '@/lib/cart-remind';
+import { holdGuard } from '@/lib/hold';
 
 const hits = new Map<string, number[]>();
 
@@ -54,6 +55,7 @@ function cleanDeco(d: any): Deco | null {
 }
 
 export async function POST(req: Request) {
+  const held = await holdGuard(); if (held) return held;
   // einfacher Spam-Schutz: max. 5 Anfragen / 10 Min. pro IP
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local';
   const now = Date.now();

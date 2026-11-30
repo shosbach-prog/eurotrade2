@@ -4,12 +4,14 @@ import { anyCustomerByEmail, fileCustomers, normEmail, saveCustomers, type Custo
 import { hashPassword, pwProblem } from '@/lib/password';
 import { esc, sendMail, shopUrl } from '@/lib/mail';
 import { button, contactBlock, h1, infoBox, layout, p, signature } from '@/lib/mail-templates';
+import { holdGuard } from '@/lib/hold';
 
 const hits = new Map<string, number[]>();
 const gen = () => Array.from(crypto.randomBytes(8), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
 
 /** Selbst-Registrierung: Konto wird angelegt, ist aber erst nach Freigabe im Admin nutzbar */
 export async function POST(req: Request) {
+  const held = await holdGuard(); if (held) return held;
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local';
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
