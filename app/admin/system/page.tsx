@@ -15,6 +15,8 @@ import OdooButton from '@/components/OdooButton';
 import { odooConfig, odooEnabled } from '@/lib/odoo';
 import { odooState } from '@/lib/odoo-sync';
 import OdooSecret from '@/components/OdooSecret';
+import PauseSwitch from './PauseSwitch';
+import { holdState } from '@/lib/hold';
 import { shopUrl } from '@/lib/mail';
 
 export const dynamic = 'force-dynamic';
@@ -39,6 +41,7 @@ export default function System() {
       <AdminNav active="system" />
       <h1>System</h1>
       <div className="sys-grid">
+        {(() => { const h = holdState(); return <section className="box" id="pause"><h2>Shop pausieren</h2><PauseSwitch on={h.on} since={h.since ?? null} message={h.message ?? null} /></section>; })()}
         <section className="box" id="odoo">
           <h2>Odoo 19</h2>
           {(() => {

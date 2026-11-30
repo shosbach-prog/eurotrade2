@@ -1,12 +1,14 @@
 import { previewMode } from '@/lib/access';
 import { sitemapEntries } from '@/lib/sitemap-data';
+import { holdGuard } from '@/lib/hold';
 
 export const dynamic = 'force-dynamic';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** sitemap.xml inkl. Bild-Sitemap (Artikelfotos für die Google-Bildersuche) */
-export function GET() {
+export async function GET() {
+  const held = await holdGuard(); if (held) return held;
   const base = (process.env.SHOP_URL ?? 'https://euro-trade.com').replace(/\/$/, '');
   const abs = (u: string) => (u.startsWith('http') ? u : `${base}${u}`);
   const list = previewMode() ? sitemapEntries().filter((e) => !e.path.match(/^\/(marken\/|team\/)/) && !e.group.startsWith('Artikel') && e.group !== 'Kategorien') : sitemapEntries();

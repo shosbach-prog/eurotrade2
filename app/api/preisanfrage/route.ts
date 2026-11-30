@@ -4,12 +4,14 @@ import path from 'node:path';
 import { esc, sendMail, shopUrl } from '@/lib/mail';
 import { button, contactBlock, h1, infoBox, layout, p, quote, signature } from '@/lib/mail-templates';
 import { UPLOADS, listAccessRequests, randomId, saveAccessRequests, writeJSON } from '@/lib/store';
+import { holdGuard } from '@/lib/hold';
 
 const hits = new Map<string, number[]>();
 const LOGO = ['png', 'jpg', 'jpeg', 'svg', 'pdf', 'ai', 'eps'];
 
 /** Schnelle Preisanfrage ohne Zugangscode – mit optionalem Logo und Musterwunsch */
 export async function POST(req: Request) {
+  const held = await holdGuard(); if (held) return held;
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local';
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);

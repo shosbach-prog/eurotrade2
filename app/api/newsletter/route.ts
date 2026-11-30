@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { sendConfirm } from '@/lib/newsletter';
 import { listSubscribers, randomId, saveSubscribers } from '@/lib/store';
+import { holdGuard } from '@/lib/hold';
 
 const hits = new Map<string, number[]>();
 
 /** Anmeldung (Double-Opt-in): speichert unbestätigt und sendet Bestätigungslink */
 export async function POST(req: Request) {
+  const held = await holdGuard(); if (held) return held;
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local';
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);

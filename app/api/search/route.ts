@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { EOL_RE, SALE_RE, didYouMean, eolCount, getCategories, saleCount, search } from '@/lib/catalog';
 import { getCustomer } from '@/lib/customer';
 import { brandList } from '@/lib/brand-catalog';
+import { holdGuard } from '@/lib/hold';
 
 export const dynamic = 'force-dynamic';
 /** Umgangssprache → Kategorie */
@@ -13,6 +14,7 @@ const SYN: [RegExp, string][] = [
 const norm = (s: string) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]/g, '');
 
 export async function GET(req: Request) {
+  const held = await holdGuard(); if (held) return held;
   const u = new URL(req.url);
   const q = (u.searchParams.get('q') ?? '').slice(0, 100);
   const limit = Math.min(Number(u.searchParams.get('limit') ?? 8), 50);
